@@ -8,7 +8,7 @@
 
 Box is a single-tenant KM (knowledge management) store for one-person
 companies, AI agent workflows, and personal automation. Items live in
-boxes; each item carries free-form labels plus a structured ` + "`symbols`" + `
+boxes; each item carries free-form labels plus a structured `symbols`
 array (the "路标" / AI-facing routing layer).
 
 It sits above source tables, files, object storage, repositories, and
@@ -29,11 +29,11 @@ it. Box does not have those primitives. The translation table:
 
 | SQL mental model | box-model term | Why different |
 | --- | --- | --- |
-| ` + "`SELECT … WHERE col=…`" + ` | ` + "`box_trace`" + ` (symbol query) / ` + "`box_browse`" + ` (label exact) | No general predicate engine. Index by symbol kind first. |
-| ` + "`JOIN`" + ` | ` + "`box_neighbors`" + ` (relation BFS) | Relations are explicit symbols, not foreign keys. |
-| ` + "`BEGIN…COMMIT`" + ` | ` + "`box_task_start`" + `→` + "`box_task_finish`" + ` | Path ledger, NOT transaction. Finish does NOT freeze. |
-| ` + "`ROLLBACK`" + ` | ` + "`box_task_abort`" + ` (appends ✗) | No reversion. The ✗ becomes history. |
-| ` + "`UPDATE`" + ` | ` + "`box_replace_item`" + ` (new revision) | Old revision is kept. |
+| `SELECT … WHERE col=…` | `box_trace` (symbol query) / `box_browse` (label exact) | No general predicate engine. Index by symbol kind first. |
+| `JOIN` | `box_neighbors` (relation BFS) | Relations are explicit symbols, not foreign keys. |
+| `BEGIN…COMMIT` | `box_task_start`→`box_task_finish` | Path ledger, NOT transaction. Finish does NOT freeze. |
+| `ROLLBACK` | `box_task_abort` (appends ✗) | No reversion. The ✗ becomes history. |
+| `UPDATE` | `box_replace_item` (new revision) | Old revision is kept. |
 | ACL / GRANT | None | Bearer token = full tenant. Single-tenant by design. |
 | Full-text search | None | R2.1/R2.2 roadmap. Do retrieval agent-side. |
 
@@ -42,9 +42,9 @@ it. Box does not have those primitives. The translation table:
 | Capability | Why we refuse |
 | --- | --- |
 | Multi-user ACL / RBAC | One-person company. Invariant #11. |
-| Box executes ` + "`pass_criteria.query`" + ` | Invariant #10. Verdict is agent work. |
+| Box executes `pass_criteria.query` | Invariant #10. Verdict is agent work. |
 | Built-in embedding / RAG pipeline | Avoids model lock-in. |
-| Web UI | Pure agent interface. CLI ` + "`box view`" + ` for humans. |
+| Web UI | Pure agent interface. CLI `box view` for humans. |
 
 ### What is a real gap (on roadmap)
 
@@ -52,11 +52,11 @@ it. Box does not have those primitives. The translation table:
 | --- | --- | --- |
 | Semantic / vector recall | R2.1 | Agent-side retrieval. |
 | BM25 / keyword search | R2.2 | Agent-side. |
-| Bulk ingest | R0.14 | Loop ` + "`box_store`" + `. |
-| Query predicates (range/compound) | R0.15 | ` + "`box_trace`" + ` + client filter. |
+| Bulk ingest | R0.14 | Loop `box_store`. |
+| Query predicates (range/compound) | R0.15 | `box_trace` + client filter. |
 | Item watch / subscription | R0.16 | Poll. |
 
-The agent-facing version of this lives in the ` + "`box_manual`" + ` MCP tool —
+The agent-facing version of this lives in the `box_manual` MCP tool —
 remote agents should call that first.
 
 ## Core Idea
@@ -124,10 +124,19 @@ caller owns — no flat `[]Box` list ever returned.
 ## Repository Layout
 
 ```text
-box/                Go reference implementation
-cmd/box-demo/       Minimal runnable demo
+box/                    core service, stores, symbols, views
+box/cli/                human-facing CLI (box view / rotate / export)
+cmd/box-mcp/            MCP server — stdio + Streamable-HTTP, 32 tools
+cmd/box/                CLI entry point
+cmd/box-demo/           minimal runnable demo
+cmd/import-nailforge/   NailForge YAML importer
+scripts/                boxcall / boxls / boxput / boxboard wrappers
 docs/architecture.md
 docs/api.md
+docs/mcp.md
+docs/naming.md
+docs/semantic_redesign.md
+docs/world_model_integration.md
 docs/schema.sql
 docs/operations.md
 examples/

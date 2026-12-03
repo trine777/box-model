@@ -100,9 +100,8 @@ func parseFlags(args []string) (config, error) {
 	return cfg, nil
 }
 
-// run wires up the Service, builds the MCP server with 28 tools (17 base +
-// 5 R0.10 task tools + 4 R0.13.1 program-track tools + 2 self-describing
-// tools: box_manual / box_legend_all) and serves either over stdio (default)
+// run wires up the Service, builds the MCP server with 32 tools (box/item CRUD, box metadata & orient,
+// task surface, 程辙 program-track, self-describing, blob audit) and serves either over stdio (default)
 // or Streamable-HTTP (when --http or $PORT is set). Split out from main for
 // testability.
 func run(ctx context.Context, cfg config, stdin io.Reader, stdout, stderr io.Writer) error {

@@ -14,7 +14,7 @@ each section assumes the previous ran cleanly.
 | All of the above (Mac main + Fly metadata replica) | mix and match | [§5](#5-multi-host-considerations) |
 
 If you only want to read items: every mode supports the same MCP tool surface
-(28 tools as of R0.19). Only the transport and the storage location change.
+(32 tools as of R16). Only the transport and the storage location change.
 
 ---
 
@@ -106,7 +106,7 @@ Bearer middleware:
 
 | Route | Purpose |
 | --- | --- |
-| `POST /mcp` | Streamable-HTTP MCP for all 28 tools |
+| `POST /mcp` | Streamable-HTTP MCP for all 32 tools |
 | `POST /blob/upload`, `GET/HEAD /blob/<sha256>` | direct byte upload/download |
 | `GET /items/<item_id>/blob` | one-shot: lookup item + stream its referenced blob |
 

@@ -31,7 +31,7 @@ Flags:
       "env": {"BOX_HOME": "/path/to/.box"}
     }
 
-## Exposed tools (28)
+## Exposed tools (32)
 
 | Tool | Service method |
 | --- | --- |
@@ -53,6 +53,10 @@ Flags:
 | `box_legend`         | `Service.LegendOf` |
 | `box_neighbors`      | `Service.Neighbors` |
 | `box_overview`       | `Service.Overview` — R5.1 geo-globe view over all caller-owned boxes (axis × zoom × filter). |
+| `box_globes`         | `Service.Globes` — R15 zero-arg orient: every caller-owned box with item counts. |
+| `box_set_box_labels` | `Service.SetBoxLabels` — set / merge / remove labels on a box. |
+| `box_set_box_symbols`| `Service.SetBoxSymbols` — replace a box's symbols (canonically its scope/sphere). |
+| `box_observability`  | `Service.ObservabilitySnapshot` — in-process metrics: calls / errors / latency per op. |
 | `box_set_item_symbols` | `Service.SetItemSymbols` — replace any item's symbol set; supersedes the deprecated kind=task-specific `box_set_task_status`. |
 | `box_append_event`   | `Service.AppendEvent` (R0.13.2) — append one TraceStep to any item's `trace.jsonl`. Works on any kind. |
 | `box_list_events`    | `Service.ListEvents` — read an item's full event history. |
@@ -84,8 +88,8 @@ Human-facing surfaces are intentionally omitted to keep tool responses
 machine-friendly JSON:
 
 - `box view` / `box rotate` — human-facing renderings (ASCII / mermaid).
-- `box_list_boxes` — replaced by `box_overview` (R5.1, caller-scoped,
-  axis × zoom).
+- `box_list_boxes` — replaced by `box_globes` (R15, zero-arg orient) and
+  `box_overview` (R5.1, caller-scoped, axis × zoom).
 - `import-nailforge` — data-migration tool, not an LLM verb.
 
 `box_create_task` / `box_get_task` / `box_set_task_status` were removed in

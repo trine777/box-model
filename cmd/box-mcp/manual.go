@@ -251,7 +251,7 @@ sheet:
 - **scope / topic / domain**: free-form (` + "`[A-Za-z0-9_-]+`" + `,
   ` + "`nf:<ns>`" + ` for domain)
 
-## The 28 tools (plus HTTP-only routes — see "Uploading & downloading files" below)
+## The 32 tools (plus HTTP-only routes — see "Uploading & downloading files" below)
 
 ### Box / Item CRUD (18)
 - ` + "`box_create_box`" + ` — create a box (key, owner_type, owner_id)
@@ -273,7 +273,13 @@ sheet:
 - ` + "`box_neighbors`" + ` — hop-bounded relation subgraph
 - ` + "`box_overview`" + ` — cross-box geo-globe view (axis × zoom × filter, caller-scoped; R5)
 
-### Task surface (R0.10) (5)
+### Box metadata & orient (4)
+- ` + "`box_set_box_labels`" + ` — set / merge / remove labels on the box itself
+- ` + "`box_set_box_symbols`" + ` — replace box symbols (canonically the scope/sphere)
+- ` + "`box_globes`" + ` — zero-arg orient: every box the caller owns, with counts
+- ` + "`box_observability`" + ` — in-process metrics snapshot (calls / errors / latency)
+
+### Task surface (R0.10) (3)
 - ` + "`box_set_item_symbols`" + ` — replace any item's symbol set (covers status flip; was box_set_task_status pre-R0.13.2)
 - ` + "`box_append_event`" + ` — append a TraceStep to any item (no kind=task gate)
 - ` + "`box_list_events`" + ` — full event history for any item
