@@ -98,16 +98,30 @@ content_ref = box://km-wm-artifacts/item_xxx
 
 `GET /items/<id>/blob` 是"只拿 id 也能下载"的路径，不需要知道 box_id。
 
-## 5. 过程账本（可选，L2）
+## 5. 过程账本（L2，已实现）
 
 一次 wm 体检 = 一条 box 程辙：
 
 ```
 box_task_start                      → 拿 token
-box_append_event(op=register)       → 记 nodes/edges 数
-box_append_event(op=reasoning)      → 记 gaps 数
+box_append_event(op=reasoning)      → 记 gaps / composition / evolution / emergent 摘要
 box_task_finish(status=✓)           → 画 ✓ 游标
 ```
+
+`POST /api/v1/world/:domain/reasoning/run` 的响应新增：
+
+```json
+{ "report": {...},
+  "trace": { "task_id": "item_…", "token": "tsk_…",
+             "content_ref": "box://ops-wm-traces/item_…", "events": 1 } }
+```
+
+实现约定：
+
+- `BOX_TRACE=0` 关闭；`BOX_TRACE_BOX_KEY` 指定目标 box（默认 `ops-wm-traces`）
+- box 不可用 → 只加 `warnings`，report 照常返回（**永不阻断推理**）
+- box 重启会清空进程内 session（不变式 #11），客户端自动重新握手重试一次
+- 只记「这次推理发生过 + 产出摘要」，图的 SoR 仍是 wm 的 SQLite
 
 之后任何事件都能翻转游标（`✓ → →`），因为它是 append-only 账本，不是事务。
 关键：**wm 的 sqlite 仍是图的 SoR**，box 只记"这次推理发生过 + 用了哪些 node id"。
