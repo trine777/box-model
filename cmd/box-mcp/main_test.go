@@ -524,3 +524,66 @@ func TestMCPViewNotExposed(t *testing.T) {
 		}
 	}
 }
+
+// 9b) R17.2: box_append_event must accept arbitrary JSON for args/result.
+// Regression: json.RawMessage reflects as []byte in the derived tool schema,
+// so object payloads (world-model reasoning summaries) were rejected with
+// `want one of "null, array"`.
+func TestMCPAppendEventAcceptsJSONObjects(t *testing.T) {
+	cs, ctx := dialServer(t, "alice")
+
+	res := callTool(t, cs, ctx, "box_create_box", map[string]any{"key": "evobj", "owner_id": "alice"})
+	if res.IsError {
+		t.Fatalf("create_box: %+v", res.Content)
+	}
+	var b box.Box
+	unmarshalStructured(t, res, &b)
+
+	res = callTool(t, cs, ctx, "box_task_start", map[string]any{
+		"box_id":        b.ID,
+		"intent":        "trace objects",
+		"goal":          []map[string]any{{"kind": "status", "value": "?"}},
+		"pass_criteria": map[string]any{"kind": "agent_decides"},
+	})
+	if res.IsError {
+		if len(res.Content) > 0 {
+			if tc, ok := res.Content[0].(*mcp.TextContent); ok {
+				t.Fatalf("task_start: %s", tc.Text)
+			}
+		}
+		t.Fatalf("task_start: %+v", res.Content)
+	}
+	var started struct {
+		Task  box.Item `json:"task"`
+		Token string   `json:"token"`
+	}
+	unmarshalStructured(t, res, &started)
+
+	res = callTool(t, cs, ctx, "box_append_event", map[string]any{
+		"item_id": started.Task.ID,
+		"step": map[string]any{
+			"op":     "reasoning",
+			"args":   map[string]any{"domain": "d", "n": 3},
+			"result": []any{1, 2, 3},
+		},
+	})
+	if res.IsError {
+		t.Fatalf("append_event with object args: %+v", res.Content)
+	}
+
+	res = callTool(t, cs, ctx, "box_list_events", map[string]any{"item_id": started.Task.ID})
+	if res.IsError {
+		t.Fatalf("list_events: %+v", res.Content)
+	}
+	var out listEventsOutput
+	unmarshalStructured(t, res, &out)
+	if len(out.Events) != 2 {
+		t.Fatalf("expected 2 events (start + appended), got %d", len(out.Events))
+	}
+	if got := string(out.Events[1].Args); got != `{"domain":"d","n":3}` {
+		t.Errorf("args not stored verbatim: %s", got)
+	}
+	if got := string(out.Events[1].Result); got != `[1,2,3]` {
+		t.Errorf("result not stored verbatim: %s", got)
+	}
+}

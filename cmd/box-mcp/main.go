@@ -774,9 +774,26 @@ func (h *handlers) handleNeighbors(ctx context.Context, _ *mcp.CallToolRequest, 
 // item_id (was task_id). The wire-name shift is box_append_task_trace →
 // box_append_event and box_list_task_trace → box_list_events.
 
+// appendEventStep mirrors box.TraceStep on the wire, but keeps Args/Result as
+// `any` instead of json.RawMessage. json.RawMessage reflects as []byte, which
+// the MCP tool schema advertises as "null | array of numbers" — so clients
+// sending a JSON object (e.g. world-model's reasoning summary) were rejected
+// with `type: map[...] has type "object", want one of "null, array"`.
+// Decoding into `any` and re-marshalling keeps the wire shape backward
+// compatible (arrays still work) while accepting any JSON value.
+type appendEventStep struct {
+	Op       string `json:"op" jsonschema:"operation label (required)"`
+	NailRef  string `json:"nail_ref,omitempty" jsonschema:"optional nail reference"`
+	NodeID   string `json:"node_id,omitempty" jsonschema:"optional DAG node id"`
+	BranchID string `json:"branch_id,omitempty" jsonschema:"optional branch grouping"`
+	Args     any    `json:"args,omitempty" jsonschema:"any JSON value; stored verbatim"`
+	Result   any    `json:"result,omitempty" jsonschema:"any JSON value; stored verbatim"`
+	Error    string `json:"error,omitempty" jsonschema:"optional error string"`
+}
+
 type appendEventInput struct {
-	ItemID string        `json:"item_id" jsonschema:"item id (required)"`
-	Step   box.TraceStep `json:"step" jsonschema:"the trace step (op required; nail_ref/args/result/error optional)"`
+	ItemID string           `json:"item_id" jsonschema:"item id (required)"`
+	Step   appendEventStep  `json:"step" jsonschema:"the trace step (op required; nail_ref/args/result/error optional)"`
 }
 
 type listEventsInput struct {
@@ -812,7 +829,24 @@ func (h *handlers) handleAppendEvent(ctx context.Context, _ *mcp.CallToolRequest
 	if err != nil {
 		return nil, nil, err
 	}
-	if err := h.svc.AppendEvent(ctx, caller, in.ItemID, in.Step); err != nil {
+	args, err := contentToRaw(in.Step.Args)
+	if err != nil {
+		return nil, nil, err
+	}
+	result, err := contentToRaw(in.Step.Result)
+	if err != nil {
+		return nil, nil, err
+	}
+	step := box.TraceStep{
+		Op:       in.Step.Op,
+		NailRef:  in.Step.NailRef,
+		NodeID:   in.Step.NodeID,
+		BranchID: in.Step.BranchID,
+		Args:     args,
+		Result:   result,
+		Error:    in.Step.Error,
+	}
+	if err := h.svc.AppendEvent(ctx, caller, in.ItemID, step); err != nil {
 		return nil, nil, err
 	}
 	events, err := h.svc.ListEvents(ctx, caller, in.ItemID)
