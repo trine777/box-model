@@ -69,6 +69,24 @@ await wm.addNode({
 - **idem_key 必带 domain + node_id**，否则同一逻辑产物会重复登记。
 - 更新产物一律 `box_replace_item`（新版本），不要覆盖旧 item。
 
+### 3.1 自动化（R17.1，已实现）
+
+`POST /api/v1/world/register` 的 artifact item 可以直接带内容，wm 自动落 box，调用方不用先手动上传：
+
+| 字段 | 含义 |
+|---|---|
+| `content` | 内联文本（JSON / markdown / 任意字符串） |
+| `content_base64` | 内联二进制 |
+| `content_ref` | `file://<path>` 或绝对路径，wm 读文件后上传 |
+| `format` | `json` / `markdown` / `text` / `bin` |
+
+响应新增 `box_stored: [{item_id, node_id, content_ref, deduped}]`。
+
+- **失败不阻断注册**：box 不可用时 `content_ref` 退回 `ref://<domain>/<id>`，原因写入 `warnings`
+- `BOX_SINK=0` 整体关闭；`BOX_BOX_KEY` 指定目标 box（默认 `km-wm-artifacts`）
+- `idem_key = wm:<domain>:<node_id>:<sha256 前 16 位>` —— 同一内容重复注册返回同一 item
+- 目标 box 的 owner 必须等于 box-mcp 的 `--owner`，否则 `forbidden: caller_owner_mismatch`
+
 ## 4. 读取流程
 
 ```
