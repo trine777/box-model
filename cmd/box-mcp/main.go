@@ -539,18 +539,32 @@ func (h *handlers) handleStore(ctx context.Context, _ *mcp.CallToolRequest, in s
 	if err != nil {
 		return nil, nil, err
 	}
+	storedBy := caller
+	sourceRef := in.SourceRef
+	if p, ok := principalFromContext(ctx); ok {
+		if p.CallerID != "" {
+			storedBy = p.CallerID
+		}
+		if sourceRef == nil {
+			sourceRef = map[string]string{}
+		}
+		sourceRef["trace_id"] = p.TraceID
+		if p.AgentID != "" {
+			sourceRef["agent_id"] = p.AgentID
+		}
+	}
 	item, err := h.svc.Store(ctx, caller, in.BoxID, box.StoreRequest{
 		IdemKey:    in.IdemKey,
 		Kind:       in.Kind,
 		SourceType: in.SourceType,
-		SourceRef:  in.SourceRef,
+		SourceRef:  sourceRef,
 		Labels:     in.Labels,
 		LocationID: in.LocationID,
 		StorageURI: in.StorageURI,
 		Format:     in.Format,
 		Content:    content,
 		Metadata:   in.Metadata,
-		StoredBy:   caller,
+		StoredBy:   storedBy,
 		Symbols:    in.Symbols,
 	})
 	if err != nil {
@@ -828,6 +842,19 @@ func (h *handlers) handleAppendEvent(ctx context.Context, _ *mcp.CallToolRequest
 	caller, err := h.resolveCaller(ctx, in.ItemID, "", "")
 	if err != nil {
 		return nil, nil, err
+	}
+	if p, ok := principalFromContext(ctx); ok {
+		switch v := in.Step.Args.(type) {
+		case map[string]any:
+			for k, val := range p.fields() {
+				if _, exists := v[k]; !exists {
+					v[k] = val
+				}
+			}
+			in.Step.Args = v
+		case nil:
+			in.Step.Args = p.fields()
+		}
 	}
 	args, err := contentToRaw(in.Step.Args)
 	if err != nil {
