@@ -70,6 +70,18 @@ curl -X POST $WM/api/v1/world/register \
 | box | `box_list_events` 的 args.trace_id；`box_browse` 按 `source_ref` 过滤 |
 | wm | `GET /api/v1/world/:domain/events?caller_id=…`（trace_id 在条目里） |
 
+**合并查询**（推荐）：
+
+```bash
+BOX_TOKEN=… WM_KEY=… MATRIX_AUDIT_JSON=/tmp/audit.json \
+  python3 scripts/trace_merge.py --trace-id trace-e2e-001
+# 输出: time | system | op | actor | detail
+```
+
+Matrix 目前没有公开的审计查询 API；用 `psql` 导出 `admin_access_log`
+为 JSON（字段含 `trace_id/caller_id/framework/model/method/path/created_at`）
+后通过 `MATRIX_AUDIT_JSON` 传入。
+
 ## 6. 已知边界
 
 - wm 的 `trace_id` 目前只落在 **graph_ops**（图写入）。只读查询不产生记录。
