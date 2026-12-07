@@ -61,10 +61,10 @@ func runHTTP(ctx context.Context, cfg config, srv *mcp.Server, svc *box.Service,
 	authedItem := withBearer(cfg.trustTailnet, token, withObs(observer, "http.items_blob", itemMux))
 
 	mux := http.NewServeMux()
-	mux.Handle("/mcp", authedMCP)
-	mux.Handle("/mcp/", authedMCP) // trailing-slash variant some clients send
-	mux.Handle("/blob/", authedBlob)
-	mux.Handle("/items/", authedItem)
+	mux.Handle("/mcp", withPrincipal(authedMCP))
+	mux.Handle("/mcp/", withPrincipal(authedMCP)) // trailing-slash variant some clients send
+	mux.Handle("/blob/", withPrincipal(authedBlob))
+	mux.Handle("/items/", withPrincipal(authedItem))
 	// R14: human-observable dashboard (HTML). Same trust-tailnet Bearer
 	// gate so a tailnet browser opens it token-free.
 	dashMux := http.NewServeMux()
